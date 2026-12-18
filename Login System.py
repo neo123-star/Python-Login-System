@@ -1,0 +1,147 @@
+import hashlib
+import secrets
+users = {}
+
+
+def register(users):
+    while True:
+        username = input("Choose your username: ")
+        if username in users:
+            print("Your username is already taken")
+        elif len(username)<3:
+            print("Your username is too short")
+        else:
+            break
+    while True:    
+        password = input("Choose your password: ")
+        if len(password)<8:
+            print("Your password must contain at least 8 characters")
+        else:
+            break
+    salt = secrets.token_bytes(16)
+    data = []
+    data.append(salt)
+    data.append(hashlib.scrypt(password.encode(),
+                                salt=salt,
+                                n=2**14,
+                                r=8,
+                                p=1))
+    users[username] = data
+    return "Registration successfull!"
+
+
+def login(users):
+    while True:
+        username = input("Introduce your username: ")
+        if username in users:
+            break
+        else:
+            print("Your username does not exist, try again")
+    while True:
+        password = input("Introduce your password: ")
+        if secrets.compare_digest(users[username][1],hashlib.scrypt(password.encode(),
+                                salt=users[username][0],
+                                n=2**14,
+                                r=8,
+                                p=1)):
+            break
+        else:
+            print("Your password is not valid, try again")
+    return "You have been logined!"
+
+
+def change_password(users):
+    while True:
+        username = input("Introduce your login: ")
+        if username in users:
+            break
+        else:
+            print("Your login does not exist, try again")
+    while True:
+        password = input("Introduce your password: ")
+        if secrets.compare_digest(users[username][1],hashlib.scrypt(password.encode(),
+                                        salt=users[username][0],
+                                        n=2**14,
+                                        r=8,
+                                        p=1)):
+            break
+        else:
+            print("Your password is not valid, try again")
+    while True:
+        new_password = input("Introduce your new password: ")
+        if len(new_password)>=8:
+            if new_password!=password:
+                confirm = input("Introduce it one more time: ")
+                if new_password == confirm:
+                    new_salt = secrets.token_bytes(16)
+                    users[username][0] = new_salt
+                    users[username][1] = hashlib.scrypt(new_password.encode(),
+                                salt=users[username][0],
+                                n=2**14,
+                                r=8,
+                                p=1)
+                    break
+                else:
+                    print("Try again")
+            else:
+                print("Your password must be different")
+        else:
+            print("Your password must be at least 8 characters long")
+    return "You changed your password"
+
+
+def delete_user(users):
+    while True:
+        username = input("Introduce your login: ")
+        if username in users:
+            break
+        else:
+            print("Your login does not exist, try again")
+    while True:
+        password = input("Introduce your password: ")
+        if secrets.compare_digest(users[username][1],hashlib.scrypt(password.encode(),
+                                        salt=users[username][0],
+                                        n=2**14,
+                                        r=8,
+                                        p=1)):
+            break
+        else:
+            print("Your password is not valid, try again")
+    while True:
+        question = input("Do you want to delete your account? yes/no: ")
+        if question == "no":
+            return "You did not deleted your account"
+        elif question == "yes":
+            del users[username]
+            return "Your account has been deleted"
+        else:
+            print("Please say yes or no")
+
+
+while True:
+    print("1.Register", "2.Login", "3.Exit", sep="\n")
+    accion = input("Choose number: ")
+    if accion == "1":
+        print(register(users))
+    elif accion == "2":
+        print(login(users))
+        while True:
+            print("1.Change password", "2.Delete account", "3.Log out", sep="\n")
+            num = input("Choose number: ")
+            if num == "1":
+                print(change_password(users))
+            elif num == "2":
+                accept = delete_user(users)
+                if accept == "You did not deleted your account":
+                    print(accept)
+                else:
+                    print(accept)
+                    break
+            elif num == "3":
+                break
+            else:
+                print("Invalid choise")
+    elif accion == "3":
+        break
+    else:
+        print("Invalid choise")
