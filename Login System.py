@@ -19,14 +19,12 @@ def register(users):
         else:
             break
     salt = secrets.token_bytes(16)
-    data = []
-    data.append(salt)
-    data.append(hashlib.scrypt(password.encode(),
+    users[username] = {"salt": salt, 
+                       "hash": hashlib.scrypt(password.encode(),
                                 salt=salt,
                                 n=2**14,
                                 r=8,
-                                p=1))
-    users[username] = data
+                                p=1)}
     return "Registration successfull!"
 
 
@@ -39,8 +37,8 @@ def login(users):
             print("Your username does not exist, try again")
     while True:
         password = input("Introduce your password: ")
-        if secrets.compare_digest(users[username][1],hashlib.scrypt(password.encode(),
-                                salt=users[username][0],
+        if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
+                                salt=users[username]["salt"],
                                 n=2**14,
                                 r=8,
                                 p=1)):
@@ -59,8 +57,8 @@ def change_password(users):
             print("Your login does not exist, try again")
     while True:
         password = input("Introduce your password: ")
-        if secrets.compare_digest(users[username][1],hashlib.scrypt(password.encode(),
-                                        salt=users[username][0],
+        if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
+                                        salt=users[username]["salt"],
                                         n=2**14,
                                         r=8,
                                         p=1)):
@@ -74,12 +72,12 @@ def change_password(users):
                 confirm = input("Introduce it one more time: ")
                 if new_password == confirm:
                     new_salt = secrets.token_bytes(16)
-                    users[username][0] = new_salt
-                    users[username][1] = hashlib.scrypt(new_password.encode(),
-                                salt=users[username][0],
-                                n=2**14,
-                                r=8,
-                                p=1)
+                    users[username] = {"salt": new_salt,
+                                       "hash": hashlib.scrypt(new_password.encode(),
+                                        salt=new_salt,
+                                        n=2**14,
+                                        r=8,
+                                        p=1)}
                     break
                 else:
                     print("Try again")
@@ -99,8 +97,8 @@ def delete_user(users):
             print("Your login does not exist, try again")
     while True:
         password = input("Introduce your password: ")
-        if secrets.compare_digest(users[username][1],hashlib.scrypt(password.encode(),
-                                        salt=users[username][0],
+        if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
+                                        salt=users[username]["salt"],
                                         n=2**14,
                                         r=8,
                                         p=1)):
