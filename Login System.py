@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+import time
 users = {}
 
 
@@ -24,7 +25,9 @@ def register(users):
                                 salt=salt,
                                 n=2**14,
                                 r=8,
-                                p=1)}
+                                p=1),
+                        "attempts": 0,
+                        "status": None}
     return "Registration successfull!"
 
 
@@ -36,16 +39,30 @@ def login(users):
         else:
             print("Your username does not exist, try again")
     while True:
-        password = input("Introduce your password: ")
-        if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
-                                salt=users[username]["salt"],
-                                n=2**14,
-                                r=8,
-                                p=1)):
-            break
+        if users[username]["status"] is not None:
+            if time.time()<users[username]["status"]:
+                return "Too many attpempts try again later"
+            if time.time()>users[username]["status"]:
+                users[username]["status"] = None
+                users[username]["attempts"] = 0
         else:
-            print("Your password is not valid, try again")
-    return "You have been logined!"
+            while True:
+                password = input("Introduce your password: ")
+                if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
+                                        salt=users[username]["salt"],
+                                        n=2**14,
+                                        r=8,
+                                        p=1)):
+                    return "You have been logined!"
+                else:
+                    print("Your password is not valid, try again")
+                    if users[username]["attempts"] < 4:
+                        users[username]["attempts"] += 1
+                        break
+                    else:
+                        users[username]["status"] = time.time()+60
+                        break
+            
 
 
 def change_password(users):
@@ -122,23 +139,27 @@ while True:
     if accion == "1":
         print(register(users))
     elif accion == "2":
-        print(login(users))
-        while True:
-            print("1.Change password", "2.Delete account", "3.Log out", sep="\n")
-            num = input("Choose number: ")
-            if num == "1":
-                print(change_password(users))
-            elif num == "2":
-                accept = delete_user(users)
-                if accept == "You did not deleted your account":
-                    print(accept)
-                else:
-                    print(accept)
+        is_loggined = login(users)
+        if is_loggined == "You have been logined!":
+            print(is_loggined)
+            while True:
+                print("1.Change password", "2.Delete account", "3.Log out", sep="\n")
+                num = input("Choose number: ")
+                if num == "1":
+                    print(change_password(users))
+                elif num == "2":
+                    accept = delete_user(users)
+                    if accept == "You did not deleted your account":
+                        print(accept)
+                    else:
+                        print(accept)
+                        break
+                elif num == "3":
                     break
-            elif num == "3":
-                break
-            else:
-                print("Invalid choise")
+                else:
+                    print("Invalid choise")
+        else:
+            print(is_loggined)
     elif accion == "3":
         break
     else:
