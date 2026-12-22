@@ -69,68 +69,94 @@ def change_password(users):
     while True:
         username = input("Introduce your login: ")
         if username in users:
-            break
+            while True:
+                if users[username]["status"] is not None:
+                    if time.time()<users[username]["status"]:
+                        return "Too many attpempts try again later"
+                    if time.time()>users[username]["status"]:
+                        users[username]["status"] = None
+                        users[username]["attempts"] = 0
+                else:
+                    while True:
+                        password = input("Introduce your password: ")
+                        if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
+                                                salt=users[username]["salt"],
+                                                n=2**14,
+                                                r=8,
+                                                p=1)):
+                            while True:
+                                new_password = input("Introduce your new password: ")
+                                if len(new_password)>=8:
+                                    if new_password!=password:
+                                        confirm = input("Introduce it one more time: ")
+                                        if new_password == confirm:
+                                            new_salt = secrets.token_bytes(16)
+                                            users[username] = {"salt": new_salt,
+                                                        "hash": hashlib.scrypt(new_password.encode(),
+                                                        salt=new_salt,
+                                                        n=2**14,
+                                                        r=8,
+                                                        p=1),
+                                                        "attempts": 0,
+                                                        "status": None}
+                                            break
+                                        else:
+                                            print("Try again")
+                                    else:
+                                        print("Your password must be different")
+                                else:
+                                    print("Your password must be at least 8 characters long")
+                            return "You changed your password"
+                        else:
+                            print("Your password is not valid, try again")
+                            if users[username]["attempts"] < 4:
+                                users[username]["attempts"] += 1
+                                break
+                            else:
+                                users[username]["status"] = time.time()+60
+                                break
         else:
             print("Your login does not exist, try again")
-    while True:
-        password = input("Introduce your password: ")
-        if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
-                                        salt=users[username]["salt"],
-                                        n=2**14,
-                                        r=8,
-                                        p=1)):
-            break
-        else:
-            print("Your password is not valid, try again")
-    while True:
-        new_password = input("Introduce your new password: ")
-        if len(new_password)>=8:
-            if new_password!=password:
-                confirm = input("Introduce it one more time: ")
-                if new_password == confirm:
-                    new_salt = secrets.token_bytes(16)
-                    users[username] = {"salt": new_salt,
-                                       "hash": hashlib.scrypt(new_password.encode(),
-                                        salt=new_salt,
-                                        n=2**14,
-                                        r=8,
-                                        p=1)}
-                    break
-                else:
-                    print("Try again")
-            else:
-                print("Your password must be different")
-        else:
-            print("Your password must be at least 8 characters long")
-    return "You changed your password"
-
+            
 
 def delete_user(users):
     while True:
         username = input("Introduce your login: ")
         if username in users:
-            break
+            while True:
+                if users[username]["status"] is not None:
+                    if time.time()<users[username]["status"]:
+                        return "Too many attpempts try again later"
+                    if time.time()>users[username]["status"]:
+                        users[username]["status"] = None
+                        users[username]["attempts"] = 0
+                else:
+                    while True:
+                        password = input("Introduce your password: ")
+                        if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
+                                                salt=users[username]["salt"],
+                                                n=2**14,
+                                                r=8,
+                                                p=1)):
+                            while True:
+                                question = input("Do you want to delete your account? yes/no: ")
+                                if question == "no":
+                                    return "You did not deleted your account"
+                                elif question == "yes":
+                                    del users[username]
+                                    return "Your account has been deleted"
+                                else:
+                                    print("Please say yes or no")
+                        else:
+                            print("Your password is not valid, try again")
+                            if users[username]["attempts"] < 4:
+                                users[username]["attempts"] += 1
+                                break
+                            else:
+                                users[username]["status"] = time.time()+60
+                            break
         else:
             print("Your login does not exist, try again")
-    while True:
-        password = input("Introduce your password: ")
-        if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
-                                        salt=users[username]["salt"],
-                                        n=2**14,
-                                        r=8,
-                                        p=1)):
-            break
-        else:
-            print("Your password is not valid, try again")
-    while True:
-        question = input("Do you want to delete your account? yes/no: ")
-        if question == "no":
-            return "You did not deleted your account"
-        elif question == "yes":
-            del users[username]
-            return "Your account has been deleted"
-        else:
-            print("Please say yes or no")
 
 
 while True:
@@ -149,7 +175,7 @@ while True:
                     print(change_password(users))
                 elif num == "2":
                     accept = delete_user(users)
-                    if accept == "You did not deleted your account":
+                    if accept == "You did not deleted your account" or accept == "Too many attpempts try again later":
                         print(accept)
                     else:
                         print(accept)
