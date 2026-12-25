@@ -1,8 +1,11 @@
 import hashlib
 import secrets
 import time
-users = {}
+import json
 
+users = {}
+with open("Login System/data/users.json", "r") as file:
+    users = json.load(file)
 
 def register(users):
     while True:
@@ -20,14 +23,17 @@ def register(users):
         else:
             break
     salt = secrets.token_bytes(16)
-    users[username] = {"salt": salt, 
+    users[username] = {"salt": salt.hex(), 
                        "hash": hashlib.scrypt(password.encode(),
                                 salt=salt,
                                 n=2**14,
                                 r=8,
-                                p=1),
+                                p=1).hex(),
                         "attempts": 0,
                         "status": None}
+    with open("Login System/data/users.json", "w") as file:
+        json.dump(users, file)
+    
     return "Registration successfull!"
 
 
@@ -49,15 +55,17 @@ def login(users):
             while True:
                 password = input("Introduce your password: ")
                 if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
-                                        salt=users[username]["salt"],
+                                        salt=bytes.fromhex(users[username]["salt"]),
                                         n=2**14,
                                         r=8,
-                                        p=1)):
+                                        p=1).hex()):
                     return "You have been logined!"
                 else:
                     print("Your password is not valid, try again")
                     if users[username]["attempts"] < 4:
                         users[username]["attempts"] += 1
+
+
                         break
                     else:
                         users[username]["status"] = time.time()+60
@@ -80,10 +88,10 @@ def change_password(users):
                     while True:
                         password = input("Introduce your password: ")
                         if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
-                                                salt=users[username]["salt"],
+                                                salt=bytes.fromhex(users[username]["salt"]),
                                                 n=2**14,
                                                 r=8,
-                                                p=1)):
+                                                p=1).hex()):
                             while True:
                                 new_password = input("Introduce your new password: ")
                                 if len(new_password)>=8:
@@ -91,14 +99,16 @@ def change_password(users):
                                         confirm = input("Introduce it one more time: ")
                                         if new_password == confirm:
                                             new_salt = secrets.token_bytes(16)
-                                            users[username] = {"salt": new_salt,
+                                            users[username] = {"salt": new_salt.hex(),
                                                         "hash": hashlib.scrypt(new_password.encode(),
                                                         salt=new_salt,
                                                         n=2**14,
                                                         r=8,
-                                                        p=1),
+                                                        p=1).hex(),
                                                         "attempts": 0,
                                                         "status": None}
+                                            with open("Login System/data/users.json", "w") as file:
+                                                json.dump(users, file)
                                             break
                                         else:
                                             print("Try again")
@@ -134,16 +144,18 @@ def delete_user(users):
                     while True:
                         password = input("Introduce your password: ")
                         if secrets.compare_digest(users[username]["hash"],hashlib.scrypt(password.encode(),
-                                                salt=users[username]["salt"],
+                                                salt=bytes.fromhex(users[username]["salt"]),
                                                 n=2**14,
                                                 r=8,
-                                                p=1)):
+                                                p=1).hex()):
                             while True:
                                 question = input("Do you want to delete your account? yes/no: ")
                                 if question == "no":
                                     return "You did not deleted your account"
                                 elif question == "yes":
                                     del users[username]
+                                    with open("Login System/data/users.json", "w") as file:
+                                        json.dump(users, file)
                                     return "Your account has been deleted"
                                 else:
                                     print("Please say yes or no")
